@@ -1,0 +1,66 @@
+version: 2.1
+
+# PHPUnit (pipeline "ci" in hideokamoto/circleci-infra opendata_generator.tf runs this on every push).
+# Same matrix as .github/workflows/phpunit.yml: the "Requires PHP" / "Requires at least" pair from readme.txt,
+# and PHP 8.1 to 8.4 on the latest WordPress. bin/install-wp-tests.sh needs svn and mysqladmin, which the
+# PHP image does not have.
+
+jobs:
+  phpunit:
+    parameters:
+      php_version:
+        type: string
+      wp_version:
+        type: string
+    docker:
+      - image: cimg/php:<< parameters.php_version >>
+      - image: mysql:8.0
+        environment:
+          MYSQL_ROOT_PASSWORD: root
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install Subversion and the MySQL client
+          command: |
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq subversion default-mysql-client
+      - run:
+          name: Wait for MySQL
+          command: |
+            for i in $(seq 1 60); do
+              if mysqladmin ping --host=127.0.0.1 --port=3306 --protocol=tcp --user=root --password=root --silent; then
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "MySQL did not start" >&2
+            exit 1
+      - run:
+          name: Install Composer dependencies
+          command: composer install --no-interaction --no-progress
+      - run:
+          name: Install the WordPress test library
+          command: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1:3306 << parameters.wp_version >>
+      - run:
+          name: Run PHPUnit
+          command: |
+            mkdir -p test-results/phpunit
+            vendor/bin/phpunit --log-junit test-results/phpunit/results.xml
+      - store_test_results:
+          path: test-results
+
+workflows:
+  test:
+    jobs:
+      - phpunit:
+          name: phpunit-php7.4-wp5.9
+          php_version: "7.4"
+          wp_version: "5.9"
+      - phpunit:
+          matrix:
+            alias: phpunit-wp-latest
+            parameters:
+              php_version: ["8.1", "8.2", "8.3", "8.4"]
+              wp_version: ["latest"]
+          name: phpunit-php<< matrix.php_version >>-wp-latest
