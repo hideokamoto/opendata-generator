@@ -10,6 +10,16 @@
         "*"
       ],
       "automerge": false
+    },
+    {
+      "description": "The tests run on PHP 7.4 with yoast/phpunit-polyfills, which only support PHPUnit 9 and older here. PHPUnit 10 and later need a newer PHP, so a major update past 9 cannot install.",
+      "matchManagers": [
+        "composer"
+      ],
+      "matchPackageNames": [
+        "phpunit/phpunit"
+      ],
+      "allowedVersions": "<10"
     }
   ]
 }
