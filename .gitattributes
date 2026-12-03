@@ -19,6 +19,7 @@
 /node_modules export-ignore
 /package.json export-ignore
 /package-lock.json export-ignore
+/.wp-env.json export-ignore
 /Gruntfile.js export-ignore
 /gulpfile.js export-ignore
 /Makefile export-ignore
