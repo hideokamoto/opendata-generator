@@ -416,10 +416,13 @@ class OpenData_Generator_Test extends WP_UnitTestCase {
 			}
 		);
 		ob_start();
-		$panels = new ODG_Admin_Panels();
-		$panels->odg_admin_schema();
-		$html = ob_get_clean();
-		restore_error_handler();
+		try {
+			$panels = new ODG_Admin_Panels();
+			$panels->odg_admin_schema();
+		} finally {
+			$html = ob_get_clean();
+			restore_error_handler();
+		}
 
 		$this->assertSame( array(), $notices );
 		$this->assertStringContainsString( "value='schema'", $html );
