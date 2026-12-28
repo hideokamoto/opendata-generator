@@ -117,7 +117,7 @@ vendor/bin/phpunit
 
 ### Requirements
 
-- WordPress 5.9 or higher (tested up to 7.1)
+- WordPress 5.9 or higher (tested up to 7.2)
 - PHP 7.4 or higher
 
 ## Examples
@@ -145,6 +145,10 @@ Output:
 GPL v2 or later. See LICENSE.md for details.
 
 ## Changelog
+
+### 3.0.4
+- Fixed a PHP deprecation notice on the Schema Settings screen before any vocabulary is saved (PHP 8.1 and later)
+- Tested up to WordPress 7.2
 
 ### 3.0.3
 - Security: the JSON-LD endpoint returns only published, non-password-protected posts of public post types

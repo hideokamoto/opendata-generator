@@ -3,7 +3,7 @@ Contributors: hideokamoto
 Donate link: https://note.mu/hideokamoto/n/nd0cecce0e758
 Tags: json-ld,opendata
 Requires at least: 5.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 3.0.2
 License: GPLv2 or later
@@ -39,6 +39,10 @@ Easy Customize "@Context", and easy select output Custom Fields Content.
 
 
 == Changelog ==
+
+= 3.0.4 =
+- Fixed: a PHP deprecation notice on the Schema Settings screen before any vocabulary is saved (PHP 8.1 and later).
+- Tested with WordPress 7.2.
 
 = 3.0.3 =
 Security and maintenance release.
