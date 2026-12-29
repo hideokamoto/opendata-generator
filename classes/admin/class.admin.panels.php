@@ -108,9 +108,11 @@ class ODG_Admin_Panels {
 		$contexts = get_option( 'odg-context' );
 
 		if ( ! $contexts ) {
-			$contexts[0] = array(
-				'type' => 'schema',
-				'iri'  => 'http://schema.org/',
+			$contexts = array(
+				array(
+					'type' => 'schema',
+					'iri'  => 'http://schema.org/',
+				),
 			);
 		}
 

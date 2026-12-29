@@ -401,4 +401,31 @@ class OpenData_Generator_Test extends WP_UnitTestCase {
 		$this->assertSame( array(), get_posts( array( 'post_type' => ODG_Config::NAME, 'post_status' => 'any', 'fields' => 'ids' ) ) );
 		$this->assertSame( $this->post_id, get_post( $this->post_id )->ID );
 	}
+
+	/**
+	 * The settings screen shows schema.org before anything is saved, without a PHP notice.
+	 * PHP 8.1+ reports turning the `false` of a missing option into an array as deprecated.
+	 */
+	public function test_schema_screen_without_saved_settings_shows_the_default_without_notices() {
+		delete_option( 'odg-context' );
+		$notices = array();
+		set_error_handler(
+			static function ( $errno, $message ) use ( &$notices ) {
+				$notices[] = $message;
+				return true;
+			}
+		);
+		ob_start();
+		try {
+			$panels = new ODG_Admin_Panels();
+			$panels->odg_admin_schema();
+		} finally {
+			$html = ob_get_clean();
+			restore_error_handler();
+		}
+
+		$this->assertSame( array(), $notices );
+		$this->assertStringContainsString( "value='schema'", $html );
+		$this->assertStringContainsString( "value='http://schema.org/'", $html );
+	}
 }
