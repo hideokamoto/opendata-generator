@@ -48,6 +48,7 @@ class Opendata_generator {
 	public function after_setup_theme() {
 		add_action( 'init'			 , array( $this, 'register_post_type' ) );
 		add_action( 'init'			 , array( $this, 'add_endpoint' ) );
+		add_action( 'wp_loaded'	   , array( $this, 'update_rewrite_rules' ) );
 		add_action( 'admin_menu'	   , array( $this, 'admin_menu' ) );
 		add_action( 'admin_init'	   , array( $this, 'admin_init' ) );
 		add_action( 'template_redirect', array( $this, 'odg_redirect' ) );
@@ -65,8 +66,19 @@ class Opendata_generator {
 	  * エンドポイントの追加
 	  */
 	public function add_endpoint() {
-		add_rewrite_endpoint( 'odg-jsonld' , EP_ROOT );
+		add_rewrite_endpoint( 'odg-jsonld' , EP_ROOT | EP_PERMALINK | EP_PAGES );
 		add_rewrite_endpoint( 'odg-jsonld-context' , EP_ROOT );
+	}
+
+	/**
+	 * Rebuild the stored rewrite rules once after an update, which does not run the activation hook.
+	 * Runs on wp_loaded, after every plugin has registered its post types on init.
+	 */
+	public function update_rewrite_rules() {
+		if ( ODG_Config::REWRITE_VERSION !== get_option( 'odg-rewrite-version' ) ) {
+			flush_rewrite_rules( false );
+			update_option( 'odg-rewrite-version', ODG_Config::REWRITE_VERSION );
+		}
 	}
 
 	/**
@@ -153,9 +165,12 @@ class Opendata_generator {
 	 */
 	public function odg_redirect() {
 		global $wp_query;
-		if ( in_array( 'odg-jsonld' , $wp_query->query ) || isset( $wp_query->query['odg-jsonld'] ) ) {
+		if ( is_404() ) {
+			return;
+		}
+		if ( isset( $wp_query->query['odg-jsonld'] ) ) {
 			$this->get_content();
-		} elseif ( in_array( 'odg-jsonld-context' , $wp_query->query ) || isset( $wp_query->query['odg-jsonld-context'] ) ) {
+		} elseif ( isset( $wp_query->query['odg-jsonld-context'] ) ) {
 			$this->get_context();
 		}
 	}
@@ -176,7 +191,7 @@ class Opendata_generator {
 
 			//Get Content(JSON-LD)
 			$JSONLD_Cont = new ODG_JSONLD_Content();
-			$jsonld_content = $JSONLD_Cont->get_content( $mapped_schema_array );
+			$jsonld_content = $JSONLD_Cont->get_content( $mapped_schema_array, is_singular() ? get_queried_object_id() : 0 );
 
 			if ( ! $jsonld_content ) {
 				throw new Exception( 'No content found' );

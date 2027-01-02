@@ -23,6 +23,7 @@ Complete guide to using OpenData Generator plugin for WordPress.
 1. **Define Schema** (OpenData Generator > Schema Settings)
    - Default: Schema.org is pre-configured
    - Add custom vocabularies if needed
+   - Names without a prefix belong to the first vocabulary in the list
 
 2. **Create Mapping** (OpenData Generator > Create Mapping)
    - Title: @type name (e.g., "Event", "Place")
@@ -30,7 +31,7 @@ Complete guide to using OpenData Generator plugin for WordPress.
 
 3. **Add Content** (Posts > Add New)
    - Add custom fields matching your mapping
-   - Format: `vocabulary:property`
+   - The mapping decides which fields are published and under which property
 
 4. **Access JSON-LD**
    - View at: `http://your-site.com/odg-jsonld/`
@@ -122,7 +123,7 @@ You can map multiple schema types to a single post.
 **Mapping 2: Place**
 - Title: `Place`
 - Custom Fields:
-  - `schema:name` → `placeName`
+  - `schema:placeName` → `name`
   - `schema:address` → `address`
 
 **Post Custom Fields**:
@@ -136,14 +137,16 @@ You can map multiple schema types to a single post.
 {
   "@graph": [
     {
-      "@type": "Event",
       "name": "Tech Conference 2024",
-      "startDate": "2024-03-20"
+      "startDate": "2024-03-20",
+      "@type": "Event",
+      "@id": "http://your-site.com/tech-conference-2024/#mapping-12"
     },
     {
-      "@type": "Place",
       "name": "Convention Center",
-      "address": "123 Main St"
+      "address": "123 Main St",
+      "@type": "Place",
+      "@id": "http://your-site.com/tech-conference-2024/#mapping-13"
     }
   ],
   "@id": "http://your-site.com/tech-conference-2024/",
@@ -163,7 +166,8 @@ Add vocabularies beyond Schema.org:
    - URI: `http://purl.org/dc/elements/1.1/`
 3. **Save Change**
 
-4. Create mapping using `dc:title`, `dc:creator`, etc.
+4. Create a mapping whose custom field values are `dc:title` or `dc:creator`.
+   Keep `schema` in the first row if names without a prefix are Schema.org names.
 
 ### Filtering Output
 
@@ -175,8 +179,8 @@ Filter posts by category, date, author, etc.
 # Category 5 only
 /odg-jsonld/?filter[cat]=5
 
-# Last 10 posts
-/odg-jsonld/?filter[posts_per_page]=10
+# Posts 101 to 200
+/odg-jsonld/?filter[posts_per_page]=100&filter[paged]=2
 
 # Posts from 2024
 /odg-jsonld/?filter[year]=2024
@@ -190,12 +194,8 @@ Filter posts by category, date, author, etc.
 
 ### Custom Post Types
 
-To use with custom post types:
+The list contains posts by default. Name a public custom post type in the URL:
 
-**In Mapping**:
-- Add custom field: `post_type` → `your_custom_type`
-
-**In URL**:
 ```
 /odg-jsonld/?filter[post_type]=your_custom_type
 ```
@@ -247,7 +247,7 @@ To use with custom post types:
 
 **Solutions**:
 1. Verify custom field names match exactly (case-sensitive)
-2. Check mapping has correct format: `vocabulary:property`
+2. Check that the mapping's custom field value is the property name, such as `name` or `dc:title`
 3. Ensure posts are published (not draft)
 4. Check WP_DEBUG logs for errors
 
@@ -272,7 +272,7 @@ To use with custom post types:
 1. Use `posts_per_page` filter to limit results
 2. Consider caching plugin for JSON-LD endpoint
 3. Optimize database queries
-4. Use pagination for large datasets
+4. Use the `paged` filter for large datasets. A page after the last one returns 404
 
 ## Best Practices
 

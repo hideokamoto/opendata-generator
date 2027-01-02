@@ -21,6 +21,7 @@ require_once plugin_dir_path( __FILE__ ) . 'classes/class.config.php';
  */
 function odg_delete_options() {
 	delete_option( 'odg-context' );
+	delete_option( 'odg-rewrite-version' );
 }
 
 /**

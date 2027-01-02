@@ -29,7 +29,7 @@ This plugin generates JSON-LD files from WordPress custom fields, making it easy
 ### Accessing JSON-LD Data
 
 - All posts: `http://[your-domain]/odg-jsonld/`
-- Single post: `http://[your-domain]/[post-url]/odg-jsonld/`
+- Single post or page: `http://[your-domain]/[post-url]/odg-jsonld/`
 - Context definition: `http://[your-domain]/odg-jsonld-context/`
 
 ### Filtering Posts
@@ -44,7 +44,7 @@ http://[your-domain]/odg-jsonld/?filter[cat]=1&filter[posts_per_page]=10
 
 Secure whitelist of allowed parameters:
 
-- `posts_per_page`, `post_type` (public post types only)
+- `posts_per_page` (10 by default), `paged`, `post_type` (public post types only)
 - `cat`, `category_name`, `tag`, `tag_id`
 - `author`, `author_name`
 - `year`, `monthnum`, `day`, `hour`, `minute`, `second`
@@ -62,29 +62,30 @@ For detailed parameter information, see [WP_Query documentation](https://develop
 
 Default: Schema.org (`http://schema.org/`)
 
+Names without a prefix, such as `Event` or `name`, belong to the first vocabulary in the list.
+
 ### Creating Mappings
 
 1. Go to **OpenData Generator > Create Mapping**
 2. Set the title as the @type (e.g., "Event", "Place")
-3. Add custom fields mapping your content fields to schema properties
-4. Format: `vocabulary:property` (e.g., `schema:name`, `schema:description`)
+3. Add one custom field per property. The name is the custom field of your posts, and the value is the property to publish (e.g., `schema:name` → `name`, or `writer` → `dc:creator`)
 
-### Custom Field Format
+### Output
 
-Use the format `vocabulary:property` for custom field names:
-
-**Example:**
-- Field name: `schema:name`
-- Field value: `My Event Title`
-
-This will generate:
+With the mapping `schema:name` → `name`, a post whose custom field `schema:name` is `My Event Title` generates:
 ```json
-{
-  "@type": "Event",
-  "name": "My Event Title",
-  "@context": "http://your-site.com/odg-jsonld-context/"
-}
+[
+  {
+    "name": "My Event Title",
+    "@type": "Event",
+    "@id": "http://your-site.com/my-event/",
+    "@context": "http://your-site.com/odg-jsonld-context/"
+  }
+]
 ```
+
+- A custom field with several values becomes an array.
+- A post that matches several mappings gets one node per mapping in `@graph`. Each node has the IRI `[post URL]#mapping-[mapping ID]`.
 
 ## Configuration
 
@@ -110,10 +111,13 @@ The plugin adds a menu item **OpenData Generator** with the following subpages:
 ### Running Tests
 
 ```bash
-composer install
-bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 latest
-vendor/bin/phpunit
+npm ci
+npm run test:setup
+npm test
+npm run test:http
 ```
+
+`npm test` runs PHPUnit, which also converts the output to RDF and compares the triples. `npm run test:http` requests the endpoints of the running site.
 
 ### Requirements
 
@@ -124,20 +128,25 @@ vendor/bin/phpunit
 
 ### Events
 
-Custom Fields:
+Mapping `Event`: `schema:name` → `name`, `schema:startDate` → `startDate`, `schema:location` → `location`
+
+Custom fields of the post:
 - `schema:name` → "WordPress Meetup Tokyo"
 - `schema:startDate` → "2024-01-15"
 - `schema:location` → "Tokyo, Japan"
 
 Output:
 ```json
-{
-  "@context": "http://schema.org/",
-  "@type": "Event",
-  "name": "WordPress Meetup Tokyo",
-  "startDate": "2024-01-15",
-  "location": "Tokyo, Japan"
-}
+[
+  {
+    "name": "WordPress Meetup Tokyo",
+    "startDate": "2024-01-15",
+    "location": "Tokyo, Japan",
+    "@type": "Event",
+    "@id": "http://your-site.com/wordpress-meetup-tokyo/",
+    "@context": "http://your-site.com/odg-jsonld-context/"
+  }
+]
 ```
 
 ## License
@@ -145,6 +154,14 @@ Output:
 GPL v2 or later. See LICENSE.md for details.
 
 ## Changelog
+
+### 3.1.0
+- Fixed: names without a prefix were lost when the JSON-LD was converted to RDF, unless exactly one vocabulary was saved
+- Fixed: `[post-url]/odg-jsonld/` returned every post with status 404. It now returns that post or page
+- Fixed: only the first value of a custom field with several values was published
+- Fixed: posts without mapped values used up places in the list
+- Added the `paged` filter
+- Added an `@id` to each node of `@graph`
 
 ### 3.0.4
 - Fixed a PHP deprecation notice on the Schema Settings screen before any vocabulary is saved (PHP 8.1 and later)

@@ -15,14 +15,17 @@ class ODG_Ep_Schema {
 		switch ( count( $contextData ) ) {
 			case 0:
 				$context['@context'] = array(
+					'@vocab' => 'http://schema.org/',
 					'schema' => 'http://schema.org/',
-					);
+				);
 				break;
 			case 1:
 				// esc_url() is for HTML output and turns "&" into "&#038;"; this is JSON.
 				$context['@context'] = esc_url_raw( $contextData[0]['iri'] );
 				break;
 			default:
+				// JSON-LD processors drop names without a prefix unless a default vocabulary is declared.
+				$contextArray = array( array( '@vocab' => esc_url_raw( $contextData[0]['iri'] ) ) );
 				foreach ( $contextData as $key => $value ) {
 					$contextArray[] = array(
 						esc_attr( $value['type'] ) => esc_url_raw( $value['iri'] ),

@@ -15,6 +15,7 @@ class ODG_Ep_Mapping {
 					}
 				}
 				$schema[ $i ]['@type'] = get_the_title();
+				$schema[ $i ]['@id']   = '#mapping-' . get_the_ID();
 				$i++;
 			}
 			wp_reset_postdata();

@@ -14,4 +14,9 @@ class ODG_Config {
 	 * prefix
 	 */
 	const PREFIX = 'odg-';
+
+	/**
+	 * Increase this when add_endpoint() changes, so that updated sites rebuild their rewrite rules.
+	 */
+	const REWRITE_VERSION = '2';
 }
