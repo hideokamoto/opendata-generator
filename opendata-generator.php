@@ -205,7 +205,7 @@ class Opendata_generator {
 		$this->send_headers();
 
 		$content = new ODG_JSONLD_Content();
-		$items   = is_singular()
+		$items   = is_singular() || $GLOBALS['wp_query']->is_posts_page
 			? $content->get_post_content( $mappings, get_queried_object_id() )
 			: $content->get_content( $mappings );
 		if ( ! $items ) {
