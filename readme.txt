@@ -40,6 +40,14 @@ Easy Customize "@Context", and easy select output Custom Fields Content.
 
 == Changelog ==
 
+= 3.1.0 =
+- Fixed: names without a prefix were lost when the JSON-LD was converted to RDF, unless exactly one vocabulary was saved.
+- Fixed: `[post-url]/odg-jsonld/` returned every post with status 404. It now returns that post or page.
+- Fixed: only the first value of a custom field with several values was published.
+- Fixed: posts without mapped values used up places in the list.
+- Added the `paged` filter.
+- Added an `@id` to each node of `@graph`.
+
 = 3.0.4 =
 - Fixed: a PHP deprecation notice on the Schema Settings screen before any vocabulary is saved (PHP 8.1 and later).
 - Tested with WordPress 7.2.

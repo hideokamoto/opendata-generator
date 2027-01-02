@@ -1,131 +1,151 @@
 <?php
 class ODG_JSONLD_Content {
 
-	private function get_query( ) {
-		$query = array(
-			'post_type' => 'post',
+	const INTEGER_FILTERS = array(
+		'posts_per_page', 'paged',
+		'cat', 'tag_id', 'author',
+		'year', 'monthnum', 'day', 'hour', 'minute', 'second',
+		'page_id', 'p',
+	);
+
+	const TEXT_FILTERS = array(
+		'category_name', 'tag', 'author_name',
+		'name', 'pagename',
+		's', 'search', 'exact', 'sentence',
+	);
+
+	const ORDERBY_VALUES = array( 'date', 'title', 'name', 'modified', 'author', 'rand', 'ID' );
+
+	/**
+	 * Lists posts by the request's filter.
+	 *
+	 * @param array[] $mappings Result of ODG_Ep_Mapping::get_schema().
+	 * @return array[]
+	 */
+	public function get_content( $mappings ) {
+		$fields = array();
+		foreach ( $mappings as $mapping ) {
+			$fields = array_merge( $fields, array_keys( $mapping['fields'] ) );
+		}
+		if ( ! $fields ) {
+			return array();
+		}
+
+		$query = $this->get_filter() + array(
+			'post_type'      => 'post',
 			'posts_per_page' => 10,
 		);
+		// Posts without a mapped value have no output, so they must not take up places on a page.
+		$query['meta_query'] = array(
+			array(
+				'key'         => array_map( 'strval', $fields ),
+				'compare_key' => 'IN',
+				'value'       => array( '', '0' ),
+				'compare'     => 'NOT IN',
+				'type'        => 'BINARY',
+			),
+		);
+		return $this->get_items( $mappings, $query );
+	}
 
-		// Security: Whitelist and sanitize allowed query parameters
-		if ( isset( $_GET['filter'] ) && is_array( $_GET['filter'] ) ) {
-			// post_status is deliberately not accepted: the endpoint is public, and
-			// WP_Query returns drafts and private posts when a status is named.
-			$allowed_params = array(
-				'posts_per_page', 'post_type',
-				'cat', 'category_name', 'tag', 'tag_id',
-				'author', 'author_name',
-				'year', 'monthnum', 'day', 'hour', 'minute', 'second',
-				'name', 'pagename', 'page_id', 'p',
-				'order', 'orderby',
-				's', 'search', 'exact', 'sentence',
-			);
+	/**
+	 * @param array[] $mappings Result of ODG_Ep_Mapping::get_schema().
+	 * @param int     $post_id
+	 * @return array[] One item, or none if the post has no mapped value or is not public.
+	 */
+	public function get_post_content( $mappings, $post_id ) {
+		$post_type = get_post_type( $post_id );
+		if ( ! $this->is_public_post_type( $post_type ) ) {
+			return array();
+		}
+		return $this->get_items( $mappings, array( 'p' => $post_id, 'post_type' => $post_type ) );
+	}
 
-			foreach ( $_GET['filter'] as $key => $value ) {
-				// Arrays (filter[order][]=x) would reach string functions and fatal on PHP 8.
-				if ( ! is_scalar( $value ) ) {
-					continue;
-				}
-				if ( in_array( $key, $allowed_params, true ) ) {
-					// Sanitize based on parameter type
-					switch ( $key ) {
-						case 'post_type':
-							// Only post types that are public on the front end. The plugin's own
-							// mapping type (public => false) and other internal types are refused.
-							$post_type        = sanitize_key( $value );
-							$post_type_object = get_post_type_object( $post_type );
-							if ( $post_type_object && $post_type_object->public && ODG_Config::NAME !== $post_type ) {
-								$query[ $key ] = $post_type;
-							}
-							break;
-						case 'posts_per_page':
-						case 'cat':
-						case 'tag_id':
-						case 'author':
-						case 'year':
-						case 'monthnum':
-						case 'day':
-						case 'hour':
-						case 'minute':
-						case 'second':
-						case 'page_id':
-						case 'p':
-							$query[ $key ] = absint( $value );
-							break;
-						case 'order':
-							$query[ $key ] = ( 'DESC' === strtoupper( $value ) ) ? 'DESC' : 'ASC';
-							break;
-						case 'orderby':
-							$allowed_orderby = array( 'date', 'title', 'name', 'modified', 'author', 'rand', 'ID' );
-							if ( in_array( $value, $allowed_orderby, true ) ) {
-								// Already matched against the list; sanitize_key() would lowercase 'ID'.
-								$query[ $key ] = $value;
-							}
-							break;
-						default:
-							$query[ $key ] = sanitize_text_field( $value );
-							break;
-					}
-				}
+	/**
+	 * The plugin's own mapping type and other internal types are not public on the front end.
+	 */
+	private function is_public_post_type( $post_type ) {
+		$post_type_object = get_post_type_object( $post_type );
+		return $post_type_object && $post_type_object->public && ODG_Config::NAME !== $post_type;
+	}
+
+	/**
+	 * Reads the allowed WP_Query parameters from the request.
+	 */
+	private function get_filter() {
+		$filter = array();
+		if ( ! isset( $_GET['filter'] ) || ! is_array( $_GET['filter'] ) ) {
+			return $filter;
+		}
+
+		foreach ( $_GET['filter'] as $key => $value ) {
+			// Arrays (filter[order][]=x) would reach string functions and fatal on PHP 8.
+			if ( ! is_scalar( $value ) ) {
+				continue;
+			}
+			if ( in_array( $key, self::INTEGER_FILTERS, true ) ) {
+				$filter[ $key ] = absint( $value );
+			} elseif ( in_array( $key, self::TEXT_FILTERS, true ) ) {
+				$filter[ $key ] = sanitize_text_field( $value );
+			} elseif ( 'post_type' === $key && $this->is_public_post_type( sanitize_key( $value ) ) ) {
+				$filter[ $key ] = sanitize_key( $value );
+			} elseif ( 'order' === $key ) {
+				$filter[ $key ] = ( 'DESC' === strtoupper( $value ) ) ? 'DESC' : 'ASC';
+			} elseif ( 'orderby' === $key && in_array( $value, self::ORDERBY_VALUES, true ) ) {
+				$filter[ $key ] = $value;
 			}
 		}
+		return $filter;
+	}
 
-		if ( ! isset( $query['posts_per_page'] ) ) {
-			$query['posts_per_page'] = -1;
-		}
-
-		// The JSON-LD endpoint is public: only published posts without a password.
+	private function get_items( $mappings, $query ) {
+		// The JSON-LD endpoint is public. WP_Query returns drafts and private posts when a
+		// status is named, so the status never comes from the request.
 		$query['post_status']  = 'publish';
 		$query['has_password'] = false;
 
-		return $query;
+		$items = array();
+		$posts = new WP_Query( $query );
+		while ( $posts->have_posts() ) {
+			$posts->the_post();
+			$item = $this->get_item( $mappings, get_post_meta( get_the_ID() ), get_the_permalink() );
+			if ( $item ) {
+				$items[] = $item;
+			}
+		}
+		wp_reset_postdata();
+		return $items;
 	}
 
-
-	public function get_content( $mapped_schema_array ) {
-		$arg = $this->get_query();
-		$WP_Content = new WP_Query( $arg );
-		if ( ! $WP_Content->have_posts() ) {
-			return false;
-		} else {
-			$i = 0;
-			$content = $cont = [];
-			while ( $WP_Content->have_posts() ) {
-				$WP_Content->the_post();
-				$post_meta = get_post_meta( get_the_ID() );
-				$j = 0;
-				foreach ( $mapped_schema_array as $mapped_schema ) {
-					$type = null;
-					foreach ( $mapped_schema as $key => $schema ) {
-						if ( isset( $post_meta[ $key ] ) && $post_meta[ $key ][0] ) {
-							$cont[ $i ][ $j ][ $schema ] = $post_meta[ $key ][0];
-						}
-						if ( '@type' === $key ) {
-							$type = $schema;
-						}
-					}
-					// Bug fix: Use $type instead of $schema
-					if ( isset( $cont[ $i ][ $j ] ) && $type ) {
-						$cont[ $i ][ $j ]['@type'] = $type;
-					}
-					$j++;
-				}
-				if ( isset( $cont[ $i ] ) ) {
-					if ( 1 < count( $cont[ $i ] ) ) {
-						// Bug fix: Merge $cont[$i] instead of entire $cont array
-						$content[ $i ]['@graph'] = array_values( $cont[ $i ] );
-					} else {
-						// The single entry keeps its mapping index, which is not always 0.
-						$content[ $i ] = reset( $cont[ $i ] );
-					}
-					$content[ $i ]['@id'] = get_the_permalink();
-					$content[ $i ]['@context'] = get_home_url() . '/odg-jsonld-context/';
-				}
-				$i++;
+	private function get_item( $mappings, $post_meta, $url ) {
+		$nodes = array();
+		foreach ( $mappings as $mapping ) {
+			$node = $this->get_node( $mapping, $post_meta );
+			if ( $node ) {
+				$nodes[] = $node + array( '@id' => $url . $mapping['@id'] );
 			}
-			wp_reset_postdata();
-			$content = array_merge( $content );
-			return $content;
 		}
+		if ( ! $nodes ) {
+			return array();
+		}
+
+		$item             = 1 < count( $nodes ) ? array( '@graph' => $nodes ) : $nodes[0];
+		$item['@id']      = $url;
+		$item['@context'] = get_home_url() . '/odg-jsonld-context/';
+		return $item;
+	}
+
+	private function get_node( $mapping, $post_meta ) {
+		$node = array();
+		foreach ( $mapping['fields'] as $field => $property ) {
+			$values = isset( $post_meta[ $field ] ) ? array_values( array_filter( $post_meta[ $field ] ) ) : array();
+			if ( $values ) {
+				$node[ $property ] = 1 < count( $values ) ? $values : $values[0];
+			}
+		}
+		if ( $node && $mapping['@type'] ) {
+			$node['@type'] = $mapping['@type'];
+		}
+		return $node;
 	}
 }

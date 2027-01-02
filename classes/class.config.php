@@ -14,4 +14,12 @@ class ODG_Config {
 	 * prefix
 	 */
 	const PREFIX = 'odg-';
+
+	/**
+	 * Rewrite endpoints and the URLs that accept them
+	 */
+	const ENDPOINTS = array(
+		'odg-jsonld'         => EP_ROOT | EP_PERMALINK | EP_PAGES,
+		'odg-jsonld-context' => EP_ROOT,
+	);
 }

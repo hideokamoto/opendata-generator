@@ -4,6 +4,7 @@
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
     "require-dev": {
+        "ml/json-ld": "^1.2",
         "phpunit/phpunit": "^9.6",
         "yoast/phpunit-polyfills": "^4.0"
     },

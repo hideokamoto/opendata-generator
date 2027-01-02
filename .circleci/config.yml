@@ -97,6 +97,9 @@ jobs:
             mkdir -p test-results/phpunit
             npx wp-env run tests-cli --env-cwd=wp-content/plugins/opendata-generator \
               vendor/bin/phpunit --log-junit test-results/phpunit/junit.xml
+      - run:
+          name: Request the endpoints over HTTP
+          command: npm run test:http
       - store_test_results:
           path: test-results
       - run:
