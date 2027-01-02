@@ -27,7 +27,7 @@ Complete guide to using OpenData Generator plugin for WordPress.
 
 2. **Create Mapping** (OpenData Generator > Create Mapping)
    - Title: @type name (e.g., "Event", "Place")
-   - Custom Fields: map to schema properties
+   - Rows: map custom fields to schema properties
 
 3. **Add Content** (Posts > Add New)
    - Add custom fields matching your mapping
@@ -54,9 +54,9 @@ Let's create JSON-LD for events using Schema.org's Event type.
 
 1. Go to **OpenData Generator > Create Mapping**
 2. Set **Title**: `Event`
-3. Add **Custom Fields**:
+3. Add a row for each property:
 
-   | Custom Field Name | Custom Field Value |
+   | Custom field | Property |
    |-------------------|-------------------|
    | schema:name | name |
    | schema:description | description |
@@ -72,9 +72,9 @@ Let's create JSON-LD for events using Schema.org's Event type.
 1. Go to **Posts > Add New**
 2. **Title**: "WordPress Meetup Tokyo #50"
 3. **Content**: (regular post content)
-4. Add **Custom Fields**:
+4. Open the **OpenData Generator** panel in the sidebar and enter the values. In the classic editor, use the **Custom Fields** box:
 
-   | Name | Value |
+   | Custom field | Value |
    |------|-------|
    | schema:name | WordPress Meetup Tokyo #50 |
    | schema:description | Monthly WordPress community meetup in Tokyo |
@@ -116,13 +116,13 @@ You can map multiple schema types to a single post.
 
 **Mapping 1: Event**
 - Title: `Event`
-- Custom Fields:
+- Rows:
   - `schema:name` → `name`
   - `schema:startDate` → `startDate`
 
 **Mapping 2: Place**
 - Title: `Place`
-- Custom Fields:
+- Rows:
   - `schema:placeName` → `name`
   - `schema:address` → `address`
 

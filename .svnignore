@@ -16,4 +16,5 @@ npm-debug.log
 package.json
 phpunit.xml
 phpunit.xml.dist
+playwright.config.js
 tests

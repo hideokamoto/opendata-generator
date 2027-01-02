@@ -100,8 +100,16 @@ jobs:
       - run:
           name: Request the endpoints over HTTP
           command: npm run test:http
+      - run:
+          name: Test the block editor in a browser
+          command: |
+            set -euo pipefail
+            npx playwright install --with-deps chromium
+            npm run test:e2e
       - store_test_results:
           path: test-results
+      - store_artifacts:
+          path: test-results/e2e/output
       - run:
           name: Stop wp-env
           command: npm run wp-env stop

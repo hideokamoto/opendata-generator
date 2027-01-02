@@ -14,21 +14,27 @@ class ODG_Ep_Mapping {
 				'posts_per_page' => -1,
 			)
 		);
-		while ( $Mappings->have_posts() ) {
-			$Mappings->the_post();
-			$fields = array();
-			foreach ( get_post_meta( get_the_ID() ) as $key => $value ) {
-				if ( ! preg_match( '%^_%' , $key ) ) {
-					$fields[ $key ] = $value[0];
-				}
-			}
+		// the_post() would replace the global post, which an edit screen cannot restore.
+		foreach ( $Mappings->posts as $mapping ) {
 			$schema[] = array(
-				'@type'  => get_the_title(),
-				'@id'    => '#mapping-' . get_the_ID(),
-				'fields' => $fields,
+				'@type'  => get_the_title( $mapping ),
+				'@id'    => '#mapping-' . $mapping->ID,
+				'fields' => $this->get_fields( $mapping->ID ),
 			);
 		}
-		wp_reset_postdata();
 		return $schema;
+	}
+
+	/**
+	 * @return string[] Custom field name => property.
+	 */
+	public function get_fields( $mapping_id ) {
+		$fields = array();
+		foreach ( get_post_meta( $mapping_id ) as $key => $value ) {
+			if ( ! preg_match( '%^_%' , $key ) ) {
+				$fields[ $key ] = $value[0];
+			}
+		}
+		return $fields;
 	}
 }

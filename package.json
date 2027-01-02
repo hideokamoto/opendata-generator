@@ -6,10 +6,12 @@
     "wp-env": "wp-env",
     "test:setup": "wp-env start && wp-env run tests-cli --env-cwd=wp-content/plugins/opendata-generator composer install --no-interaction",
     "test": "wp-env run tests-cli --env-cwd=wp-content/plugins/opendata-generator vendor/bin/phpunit",
-    "test:http": "wp-env run cli --env-cwd=wp-content/plugins/opendata-generator wp eval-file tests/http-endpoints.php"
+    "test:http": "wp-env run cli --env-cwd=wp-content/plugins/opendata-generator wp eval-file tests/http-endpoints.php",
+    "test:e2e": "playwright test"
   },
   "license": "GPL-2.0-or-later",
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@wordpress/env": "^12.1.0"
   }
 }
