@@ -181,6 +181,16 @@ class OpenData_Generator_RDF_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'Event A', 'Hall A' ), wp_list_pluck( $this->get_items( array( 'posts_per_page' => '2' ) ), 'name' ) );
 	}
 
+	/**
+	 * Most database collations ignore trailing spaces, so a plain comparison treats "0 " as "0".
+	 */
+	public function test_the_list_keeps_a_value_that_only_differs_from_an_empty_one_by_a_space() {
+		$this->create_mapping( 'Event', array( 'schema:name' => 'name' ) );
+		$this->create_content( array( 'schema:name' => '0 ' ) );
+
+		$this->assertSame( array( '0 ' ), wp_list_pluck( $this->get_items(), 'name' ) );
+	}
+
 	public function test_a_mapping_without_fields_publishes_nothing() {
 		global $wpdb;
 		$this->create_mapping( 'Event', array() );

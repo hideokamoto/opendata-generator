@@ -6,6 +6,7 @@
 
 $odg_failures = 0;
 $odg_posts    = array();
+$odg_options  = array( 'show_on_front' => get_option( 'show_on_front' ), 'page_for_posts' => get_option( 'page_for_posts' ) );
 
 $odg_create = static function ( $args, $meta ) use ( &$odg_posts ) {
 	$id          = wp_insert_post( $args + array( 'post_status' => 'publish', 'post_title' => 'odg-http' ), true );
@@ -48,7 +49,15 @@ try {
 	$odg_check( 'private post', str_replace( 'odg-http-b', 'odg-http-private', $odg_path_b ) . 'odg-jsonld/', 404, null );
 	$odg_check( 'password-protected post', wp_parse_url( get_permalink( $odg_posts[5] ), PHP_URL_PATH ) . 'odg-jsonld/', 404, null );
 	$odg_check( 'missing post', '/odg-http-missing/odg-jsonld/', 404, null );
+
+	update_option( 'show_on_front', 'page' );
+	update_option( 'page_for_posts', $odg_posts[3] );
+	$odg_check( 'page that shows the latest posts', '/odg-http-page/odg-jsonld/', 200, array( 'Page' ) );
+	$odg_check( 'all posts with a page for posts', '/odg-jsonld/', 200, array( 'A', 'B' ) );
 } finally {
+	foreach ( $odg_options as $odg_option => $odg_value ) {
+		update_option( $odg_option, $odg_value );
+	}
 	foreach ( $odg_posts as $odg_post ) {
 		wp_delete_post( $odg_post, true );
 	}

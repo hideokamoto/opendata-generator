@@ -42,6 +42,7 @@ class ODG_JSONLD_Content {
 				'compare_key' => 'IN',
 				'value'       => array( '', '0' ),
 				'compare'     => 'NOT IN',
+				'type'        => 'BINARY',
 			),
 		);
 		return $this->get_items( $mappings, $query );
