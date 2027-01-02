@@ -16,7 +16,10 @@ class ODG_Config {
 	const PREFIX = 'odg-';
 
 	/**
-	 * Increase this when add_endpoint() changes, so that updated sites rebuild their rewrite rules.
+	 * Rewrite endpoints and the URLs that accept them
 	 */
-	const REWRITE_VERSION = '2';
+	const ENDPOINTS = array(
+		'odg-jsonld'         => EP_ROOT | EP_PERMALINK | EP_PAGES,
+		'odg-jsonld-context' => EP_ROOT,
+	);
 }

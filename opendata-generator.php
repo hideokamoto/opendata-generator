@@ -66,8 +66,9 @@ class Opendata_generator {
 	  * エンドポイントの追加
 	  */
 	public function add_endpoint() {
-		add_rewrite_endpoint( 'odg-jsonld' , EP_ROOT | EP_PERMALINK | EP_PAGES );
-		add_rewrite_endpoint( 'odg-jsonld-context' , EP_ROOT );
+		foreach ( ODG_Config::ENDPOINTS as $name => $places ) {
+			add_rewrite_endpoint( $name, $places );
+		}
 	}
 
 	/**
@@ -75,9 +76,9 @@ class Opendata_generator {
 	 * Runs on wp_loaded, after every plugin has registered its post types on init.
 	 */
 	public function update_rewrite_rules() {
-		if ( ODG_Config::REWRITE_VERSION !== get_option( 'odg-rewrite-version' ) ) {
+		if ( ODG_Config::ENDPOINTS !== get_option( 'odg-rewrite-endpoints' ) ) {
 			flush_rewrite_rules( false );
-			update_option( 'odg-rewrite-version', ODG_Config::REWRITE_VERSION );
+			update_option( 'odg-rewrite-endpoints', ODG_Config::ENDPOINTS );
 		}
 	}
 
@@ -168,90 +169,65 @@ class Opendata_generator {
 		if ( is_404() ) {
 			return;
 		}
-		if ( isset( $wp_query->query['odg-jsonld'] ) ) {
-			$this->get_content();
-		} elseif ( isset( $wp_query->query['odg-jsonld-context'] ) ) {
-			$this->get_context();
-		}
-	}
 
-	public function get_content() {
 		try {
-			//Get Defined Mapping Data
-			$Map = new ODG_Ep_Mapping();
-			$mapped_schema_array = $Map->get_schema();
-
-			if ( empty( $mapped_schema_array ) ) {
-				throw new Exception( 'No mapping schema defined' );
+			if ( isset( $wp_query->query['odg-jsonld'] ) ) {
+				$json = $this->get_content();
+			} elseif ( isset( $wp_query->query['odg-jsonld-context'] ) ) {
+				$json = $this->get_context();
+			} else {
+				return;
 			}
-
-			//Set Content Type. CORS is opened for the JSON-LD endpoints only, not for every front-end page.
-			header( 'Access-Control-Allow-Origin: *' );
-			header( 'Content-type: application/ld+json; charset=UTF-8' );
-
-			//Get Content(JSON-LD)
-			$JSONLD_Cont = new ODG_JSONLD_Content();
-			$jsonld_content = $JSONLD_Cont->get_content( $mapped_schema_array, is_singular() ? get_queried_object_id() : 0 );
-
-			if ( ! $jsonld_content ) {
-				throw new Exception( 'No content found' );
-			}
-
-			//Convert JSON-LD
-			$jsonld = json_encode( $jsonld_content , JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
-
-			if ( json_last_error() !== JSON_ERROR_NONE ) {
-				throw new Exception( 'JSON encoding error: ' . json_last_error_msg() );
-			}
-
-			//Show JSON-LD
-			echo $jsonld;
-			exit;
-
+			echo $json;
 		} catch ( Exception $e ) {
-			// Log error
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 				error_log( 'OpenData Generator Error: ' . $e->getMessage() );
 			}
-
-			// Return 404
-			global $wp_query;
 			$wp_query->set_404();
 			status_header( 404 );
-			exit;
 		}
+		exit;
 	}
 
-	public function get_context() {
-		try {
-			//Get Defined Mapping Data
-			$Schema = new ODG_Ep_Schema();
-			$context = $Schema->get_context();
-
-			if ( empty( $context ) ) {
-				throw new Exception( 'Context generation failed' );
-			}
-
-			//Set Content Type. CORS is opened for the JSON-LD endpoints only, not for every front-end page.
-			header( 'Access-Control-Allow-Origin: *' );
-			header( 'Content-type: application/ld+json; charset=UTF-8' );
-
-			//Show JSON-LD
-			echo $context;
-			exit;
-
-		} catch ( Exception $e ) {
-			// Log error
-			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-				error_log( 'OpenData Generator Context Error: ' . $e->getMessage() );
-			}
-
-			// Return 404
-			global $wp_query;
-			$wp_query->set_404();
-			status_header( 404 );
-			exit;
+	private function get_content() {
+		$mappings = ( new ODG_Ep_Mapping() )->get_schema();
+		if ( ! $mappings ) {
+			throw new Exception( 'No mapping schema defined' );
 		}
+
+		$this->send_headers();
+
+		$content = new ODG_JSONLD_Content();
+		$items   = is_singular()
+			? $content->get_post_content( $mappings, get_queried_object_id() )
+			: $content->get_content( $mappings );
+		if ( ! $items ) {
+			throw new Exception( 'No content found' );
+		}
+
+		$json = json_encode( $items, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		if ( false === $json ) {
+			throw new Exception( 'JSON encoding error: ' . json_last_error_msg() );
+		}
+		return $json;
+	}
+
+	private function get_context() {
+		$context = ( new ODG_Ep_Schema() )->get_context();
+		if ( ! $context ) {
+			throw new Exception( 'Context generation failed' );
+		}
+
+		$this->send_headers();
+		return $context;
+	}
+
+	/**
+	 * CORS is opened for the JSON-LD endpoints only, not for every front-end page.
+	 */
+	private function send_headers() {
+		header( 'Access-Control-Allow-Origin: *' );
+		header( 'Content-type: application/ld+json; charset=UTF-8' );
 	}
 
 }

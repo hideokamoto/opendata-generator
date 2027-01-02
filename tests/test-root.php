@@ -398,7 +398,7 @@ class OpenData_Generator_Test extends WP_UnitTestCase {
 		require dirname( __DIR__ ) . '/uninstall.php';
 
 		$this->assertFalse( get_option( 'odg-context' ) );
-		$this->assertFalse( get_option( 'odg-rewrite-version' ) );
+		$this->assertFalse( get_option( 'odg-rewrite-endpoints' ) );
 		$this->assertSame( array(), get_posts( array( 'post_type' => ODG_Config::NAME, 'post_status' => 'any', 'fields' => 'ids' ) ) );
 		$this->assertSame( $this->post_id, get_post( $this->post_id )->ID );
 	}

@@ -38,9 +38,13 @@ class OpenData_Generator_RDF_Test extends WP_UnitTestCase {
 		return $id;
 	}
 
-	private function get_items( $filter = array(), $post_id = 0 ) {
+	private function get_items( $filter = array() ) {
 		$_GET['filter'] = $filter;
-		return ( new ODG_JSONLD_Content() )->get_content( ( new ODG_Ep_Mapping() )->get_schema(), $post_id );
+		return ( new ODG_JSONLD_Content() )->get_content( ( new ODG_Ep_Mapping() )->get_schema() );
+	}
+
+	private function get_post_items( $post_id ) {
+		return ( new ODG_JSONLD_Content() )->get_post_content( ( new ODG_Ep_Mapping() )->get_schema(), $post_id );
 	}
 
 	private function to_nquads( $items ) {
@@ -182,7 +186,7 @@ class OpenData_Generator_RDF_Test extends WP_UnitTestCase {
 		$this->create_mapping( 'Event', array() );
 		$this->create_content( array( 'title' => 'Meetup' ) );
 
-		$this->assertFalse( $this->get_items() );
+		$this->assertSame( array(), $this->get_items() );
 		$this->assertSame( '', $wpdb->last_error );
 	}
 
@@ -194,7 +198,7 @@ class OpenData_Generator_RDF_Test extends WP_UnitTestCase {
 		$this->create_content( array( 'title' => 'Other' ), array( 'post_type' => $post_type ) );
 		$id = $this->create_content( array( 'title' => 'Wanted' ), array( 'post_type' => $post_type ) );
 
-		$this->assertSame( array( 'Wanted' ), wp_list_pluck( $this->get_items( array(), $id ), 'name' ) );
+		$this->assertSame( array( 'Wanted' ), wp_list_pluck( $this->get_post_items( $id ), 'name' ) );
 	}
 
 	public function provide_single_post_types() {
@@ -210,8 +214,8 @@ class OpenData_Generator_RDF_Test extends WP_UnitTestCase {
 		$hidden  = $this->create_content( array( 'title' => 'SECRET' ), $args );
 		$visible = $this->create_content( array( 'title' => 'Visible' ) );
 
-		$this->assertFalse( $this->get_items( array(), $hidden ) );
-		$this->assertSame( array( 'Visible' ), wp_list_pluck( $this->get_items( array(), $visible ), 'name' ) );
+		$this->assertSame( array(), $this->get_post_items( $hidden ) );
+		$this->assertSame( array( 'Visible' ), wp_list_pluck( $this->get_post_items( $visible ), 'name' ) );
 	}
 
 	public function provide_hidden_posts() {
@@ -227,7 +231,7 @@ class OpenData_Generator_RDF_Test extends WP_UnitTestCase {
 		$this->set_permalink_structure( '/%postname%/' );
 		$post_id = self::factory()->post->create( array( 'post_name' => 'meetup' ) );
 		$page_id = self::factory()->post->create( array( 'post_name' => 'venue', 'post_type' => 'page' ) );
-		delete_option( 'odg-rewrite-version' );
+		delete_option( 'odg-rewrite-endpoints' );
 		update_option( 'rewrite_rules', array( 'odg-jsonld(/(.*))?/?$' => 'index.php?&odg-jsonld=$matches[2]' ) );
 
 		( new Opendata_generator() )->add_endpoint();
