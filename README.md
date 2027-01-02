@@ -68,7 +68,13 @@ Names without a prefix, such as `Event` or `name`, belong to the first vocabular
 
 1. Go to **OpenData Generator > Create Mapping**
 2. Set the title as the @type (e.g., "Event", "Place")
-3. Add one custom field per property. The name is the custom field of your posts, and the value is the property to publish (e.g., `schema:name` → `name`, or `writer` → `dc:creator`)
+3. Add one row per property. Enter the custom field of your posts and the property to publish it under (e.g., `schema:name` → `name`, or `writer` → `dc:creator`)
+
+If your site uses the classic editor, add each row in the **Custom Fields** box. The name is the custom field, and the value is the property.
+
+### Entering Values
+
+In the block editor, open the **OpenData Generator** panel in the post sidebar. It has an input for every mapped custom field. Select **Add value** to publish several values.
 
 ### Output
 
@@ -115,9 +121,11 @@ npm ci
 npm run test:setup
 npm test
 npm run test:http
+npx playwright install chromium
+npm run test:e2e
 ```
 
-`npm test` runs PHPUnit, which also converts the output to RDF and compares the triples. `npm run test:http` requests the endpoints of the running site.
+`npm test` runs PHPUnit, which also converts the output to RDF and compares the triples. `npm run test:http` requests the endpoints of the running site. `npm run test:e2e` creates a mapping and a post in the block editor of the running site.
 
 ### Requirements
 
@@ -161,6 +169,7 @@ GPL v2 or later. See LICENSE.md for details.
 - Fixed: only the first value of a custom field with several values was published
 - Fixed: posts without mapped values used up places in the list
 - Added the `paged` filter
+- Added block editor support: mappings have their own form, and posts have a sidebar panel for the mapped custom fields
 - Added an `@id` to each node of `@graph`
 
 ### 3.0.4

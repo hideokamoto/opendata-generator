@@ -26,6 +26,8 @@ class Opendata_generator {
 		require_once plugin_dir_path( __FILE__ ) . 'classes/ep/class.ep.mapping.php';
 		require_once plugin_dir_path( __FILE__ ) . 'classes/ep/class.ep.schema.php';
 		require_once plugin_dir_path( __FILE__ ) . 'classes/class.jsonld.content.php';
+		require_once plugin_dir_path( __FILE__ ) . 'classes/class.mapping.rest.controller.php';
+		require_once plugin_dir_path( __FILE__ ) . 'classes/class.block.editor.php';
 		add_action( 'plugins_loaded', array( $this, 'plugins_loaded' ) );
 		register_activation_hook( __FILE__ , array( $this, 'activation_callback' ) );
 		//register_uninstall_hook( __FILE__, array( __CLASS__, 'uninstall' ) );
@@ -52,6 +54,7 @@ class Opendata_generator {
 		add_action( 'admin_menu'	   , array( $this, 'admin_menu' ) );
 		add_action( 'admin_init'	   , array( $this, 'admin_init' ) );
 		add_action( 'template_redirect', array( $this, 'odg_redirect' ) );
+		( new ODG_Block_Editor() )->register_hooks();
 	}
 
 	/**
@@ -107,8 +110,12 @@ class Opendata_generator {
 			'public'		  => false,
 			'show_ui'		 => true,
 			'capability_type' => 'page',
-			'supports'		=> array( 'title', 'custom-fields', 'page-attributes' ),
+			'supports'		=> array( 'title', 'editor', 'custom-fields', 'page-attributes' ),
 			'show_in_menu'	=> false,
+			'show_in_rest'	=> true,
+			'rest_controller_class' => 'ODG_Mapping_REST_Controller',
+			'template'		=> array( array( ODG_Block_Editor::MAPPING_BLOCK ) ),
+			'template_lock'	=> 'all',
 		);
 		register_post_type( ODG_Config::NAME, $args );
 	}

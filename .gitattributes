@@ -12,6 +12,7 @@
 /bin export-ignore
 /tests export-ignore
 /phpunit.xml export-ignore
+/playwright.config.js export-ignore
 /phpunit.xml.dist export-ignore
 /composer.json export-ignore
 /composer.lock export-ignore

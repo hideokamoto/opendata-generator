@@ -46,6 +46,7 @@ Easy Customize "@Context", and easy select output Custom Fields Content.
 - Fixed: only the first value of a custom field with several values was published.
 - Fixed: posts without mapped values used up places in the list.
 - Added the `paged` filter.
+- Added block editor support: mappings have their own form, and posts have a sidebar panel for the mapped custom fields.
 - Added an `@id` to each node of `@graph`.
 
 = 3.0.4 =
